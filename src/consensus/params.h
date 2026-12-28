@@ -126,6 +126,7 @@ struct Params {
     int64_t nPowTargetSpacing;
     int64_t nBlockTime;
     int64_t nLwmaAjustedWeight;
+    bool fPowNoRetargeting = false;  // every block uses powLimit as its target
 
     /* Proof of stake parameters */
     uint256 posLimit;

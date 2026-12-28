@@ -344,6 +344,10 @@ void *chainparams_commandline(void *ptr)
                 (double)2777            // * estimated number of transactions per day after checkpoint
                                         //   total number of tx / (checkpoint block height / (24 * 24))
             };
+            if (fRegTest)
+            {
+                mainParams.SetRegTest();
+            }
         }
     }
     else
@@ -643,7 +647,7 @@ public:
 static CTestNetParams testNetParams;
 
 /**
- * Regression test
+ * Regression test parameters from Zcash, used only by unit tests. verusd -regtest uses CMainParams and SetRegTest().
  */
 class CRegTestParams : public CChainParams {
 public:
@@ -813,6 +817,16 @@ void CChainParams::SetBlockTime(uint64_t blockTime)
     nMaxTipAge = 24 * 60 * consensus.nBlockTime;
 }
 
+void CChainParams::SetRegTest()
+{
+    strNetworkID = "regtest";
+    fMiningRequiresPeers = false;
+    fMineBlocksOnDemand = true;
+    consensus.fPowNoRetargeting = true;
+    vSeeds.clear();
+    vFixedSeeds.clear();
+}
+
 CChainParams &Params(CBaseChainParams::Network network) {
     switch (network) {
         case CBaseChainParams::MAIN:
@@ -893,7 +907,10 @@ std::string CChainParams::GetFoundersRewardAddressAtIndex(int i) const {
 
 void UpdateNetworkUpgradeParameters(Consensus::UpgradeIndex idx, int nActivationHeight)
 {
-    regTestParams.UpdateNetworkUpgradeParameters(idx, nActivationHeight);
+    if (fRegTest)
+        mainParams.consensus.vUpgrades[idx].nActivationHeight = nActivationHeight;
+    else
+        regTestParams.UpdateNetworkUpgradeParameters(idx, nActivationHeight);
 }
 
 void UpdateRegtestPow(int64_t nPowMaxAdjustDown, int64_t nPowMaxAdjustUp, uint256 powLimit) {

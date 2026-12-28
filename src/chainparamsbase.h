@@ -43,7 +43,7 @@ const CBaseChainParams& BaseParams();
 void SelectBaseParams(CBaseChainParams::Network network);
 
 /**
- * Looks for -regtest or -testnet and returns the appropriate Network ID.
+ * Always returns MAIN. See komodo_args() for -regtest and -testnet.
  * Returns MAX_NETWORK_TYPES if an invalid combination is given.
  */
 CBaseChainParams::Network NetworkIdFromCommandLine();

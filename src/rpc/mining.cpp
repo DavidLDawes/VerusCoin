@@ -223,7 +223,7 @@ UniValue generate(const UniValue& params, bool fHelp)
     CPubKey pubKey;
 
     //throw an error if no script was provided
-    if (!reservekey.GetReservedKey(pubKey))
+    if (GetArg("-mineraddress", "").empty() && !reservekey.GetReservedKey(pubKey))
         throw JSONRPCError(RPC_INTERNAL_ERROR, "No coinbase script available (mining requires a wallet or -mineraddress)");
 
     {   // Don't keep cs_main locked
@@ -234,17 +234,14 @@ UniValue generate(const UniValue& params, bool fHelp)
     }
     unsigned int nExtraNonce = 0;
     UniValue blockHashes(UniValue::VARR);
-    unsigned int n = Params().GetConsensus().EquihashN();
-    unsigned int k = Params().GetConsensus().EquihashK();
-    uint64_t lastTime = 0;
     while (nHeight < nHeightEnd)
     {
-        // Validation may fail if block generation is too fast
-        if (GetTime() == lastTime) MilliSleep(1001);
-        lastTime = GetTime();
+        boost::this_thread::interruption_point();
+        if (ShutdownRequested())
+            throw JSONRPCError(RPC_INTERNAL_ERROR, "Shutting down");
 
 #ifdef ENABLE_WALLET
-        std::unique_ptr<CBlockTemplate> pblocktemplate(CreateNewBlockWithKey(reservekey, nHeight));
+        std::unique_ptr<CBlockTemplate> pblocktemplate(CreateNewBlockWithKey(reservekey, nHeight + 1));
 #else
         std::unique_ptr<CBlockTemplate> pblocktemplate(CreateNewBlockWithKey());
 #endif
@@ -252,54 +249,48 @@ UniValue generate(const UniValue& params, bool fHelp)
             throw JSONRPCError(RPC_INTERNAL_ERROR, "Couldn't create new block");
         CBlock *pblock = &pblocktemplate->block;
 
-        // Hash state
-        crypto_generichash_blake2b_state eh_state;
-        EhInitialiseState(n, k, eh_state);
-
-        // I = the block header minus nonce and solution.
-        CEquihashInput I{*pblock};
-        CDataStream ss(SER_NETWORK, PROTOCOL_VERSION);
-        ss << I;
-
-        // H(I||...
-        crypto_generichash_blake2b_update(&eh_state, (unsigned char*)&ss[0], ss.size());
-
-        while (true) {
-            // Yes, there is a chance every nonce could fail to satisfy the -regtest
-            // target -- 1 in 2^(2^256). That ain't gonna happen
-            pblock->nNonce = ArithToUint256(UintToArith256(pblock->nNonce) + 1);
-
-            // H(I||V||...
-            crypto_generichash_blake2b_state curr_state;
-            curr_state = eh_state;
-            crypto_generichash_blake2b_update(&curr_state,
-                                              pblock->nNonce.begin(),
-                                              pblock->nNonce.size());
-
-            // (x_1, x_2, ...) = A(I, V, n, k)
-            std::function<bool(std::vector<unsigned char>)> validBlock =
-                    [&pblock](std::vector<unsigned char> soln)
-            {
-                LOCK(cs_main);
-                if (CConstVerusSolutionVector::IsAdvancedSolution(soln) &&
-                    !CConstVerusSolutionVector::IsDescriptorValid(soln))
-                {
-                    return false;
-                }
-                pblock->nSolution = soln;
-                solutionTargetChecks.increment();
-                return CheckProofOfWork(*pblock, chainActive.Height(), Params().GetConsensus());
-            };
-            bool found = EhBasicSolveUncancellable(n, k, curr_state, validBlock);
-            ehSolverRuns.increment();
-            if (found) {
-                goto endloop;
-            }
+        CBlockIndex *pindexPrev;
+        {
+            LOCK(cs_main);
+            pindexPrev = chainActive.LastTip();
         }
-endloop:
+        if (pblock->hashPrevBlock != pindexPrev->GetBlockHash())
+            throw JSONRPCError(RPC_INTERNAL_ERROR, "The chain tip changed while creating a block");
+
+        IncrementExtraNonce(pblock, pindexPrev, nExtraNonce, true);
+
+        // block times move ahead of the clock in a long run. CheckBlockHeader defers blocks over 60 seconds ahead, so wait
+        const int64_t nMaxAhead = 55;
+        for (int i = 0; i < 20 && pblock->nTime > GetTime() + nMaxAhead; i++)
+            MilliSleep(500);
+        if (pblock->nTime > GetTime() + nMaxAhead)
+            throw JSONRPCError(RPC_INTERNAL_ERROR, "The next block time is too far ahead of the clock. Advance it with setmocktime");
+
+        // the miner keeps its nonce in the same place, at the end of the solution. see mine_verus_v2()
+        std::vector<unsigned char> &solution = pblock->nSolution;
+        const size_t extraSpace = (solution.size() % 32) + 15;
+        if (pblock->nVersion != CBlockHeader::VERUS_V2 || solution.size() <= 32 + extraSpace)
+            throw JSONRPCError(RPC_INTERNAL_ERROR, "Unexpected block version");
+
+        arith_uint256 hashTarget;
+        hashTarget.SetCompact(pblock->nBits);
+        uint64_t nonce = 0;
+        do
+        {
+            memcpy(&solution[solution.size() - extraSpace], &nonce, sizeof(nonce));
+            nonce++;
+        } while (UintToArith256(pblock->GetHash()) > hashTarget);
+
         CValidationState state;
-        if (!ProcessNewBlock(1, chainActive.LastTip()->GetHeight()+1, state, Params(), NULL, pblock, true, NULL))
-            throw JSONRPCError(RPC_INTERNAL_ERROR, "ProcessNewBlock, block not accepted");
+        if (!ProcessNewBlock(1, pindexPrev->GetHeight() + 1, state, Params(), NULL, pblock, true, NULL))
+            throw JSONRPCError(RPC_INTERNAL_ERROR, "ProcessNewBlock, block not accepted: " + state.GetRejectReason());
+        {
+            // a block that is stored but fails to connect is not reported by ProcessNewBlock
+            LOCK(cs_main);
+            auto it = mapBlockIndex.find(pblock->GetHash());
+            if (it == mapBlockIndex.end() || !chainActive.Contains(it->second))
+                throw JSONRPCError(RPC_INTERNAL_ERROR, "Block was not connected to the active chain. See debug.log");
+        }
         ++nHeight;
         blockHashes.push_back(pblock->GetHash().GetHex());
 
@@ -342,8 +333,8 @@ UniValue setgenerate(const UniValue& params, bool fHelp)
         throw JSONRPCError(RPC_METHOD_NOT_FOUND, "verusd compiled without wallet and -mineraddress not set");
 #endif
     }
-    if (Params().MineBlocksOnDemand())
-        throw JSONRPCError(RPC_METHOD_NOT_FOUND, "Use the generate method instead of setgenerate on this network");
+    if (Params().MineBlocksOnDemand() && params[0].get_bool() && (params.size() < 2 || params[1].get_int() != 0))
+        throw JSONRPCError(RPC_METHOD_NOT_FOUND, "Use the generate method to mine on this network. \"setgenerate true 0\" stakes one block");
 
     bool fGenerate = true;
     if (params.size() > 0)

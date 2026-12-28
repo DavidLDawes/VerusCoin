@@ -127,6 +127,9 @@ public:
 
     void SetBlockTime(uint64_t blockTime);
 
+    /** Allow a single node to generate blocks on demand, with trivial proof of work */
+    void SetRegTest();
+
 protected:
     CChainParams() {}
 

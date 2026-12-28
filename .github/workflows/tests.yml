@@ -72,3 +72,6 @@ jobs:
       - name: Show unit test log
         if: failure()
         run: tail -n 200 src/test-suite.log || true
+
+      - name: Run regtest functional test
+        run: python3 qa/regtest/regtest_smoke.py

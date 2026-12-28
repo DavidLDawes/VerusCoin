@@ -30,6 +30,9 @@ unsigned int lwmaGetNextWorkRequired(const CBlockIndex* pindexLast, const CBlock
 
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
 {
+    if (params.fPowNoRetargeting)
+        return UintToArith256(params.powLimit).GetCompact();
+
     if (ASSETCHAINS_ALGO != ASSETCHAINS_EQUIHASH)
         return lwmaGetNextWorkRequired(pindexLast, pblock, params);
 
@@ -486,7 +489,7 @@ bool CheckProofOfWork(const CBlockHeader &blkHeader, int32_t height, const Conse
     tiptime = komodo_chainactive_timestamp();
     bnTarget.SetCompact(blkHeader.nBits, &fNegative, &fOverflow);
     arith_uint256 bnLimit;
-    if (height <= 1 || ASSETCHAINS_ALGO == ASSETCHAINS_EQUIHASH)
+    if (height <= 1 || ASSETCHAINS_ALGO == ASSETCHAINS_EQUIHASH || params.fPowNoRetargeting)
     {
         bnLimit = UintToArith256(params.powLimit);
     }

@@ -2163,6 +2163,11 @@ CBlockTemplate* CreateNewBlock(const CChainParams& chainparams, const std::vecto
                 if (proposedTime == nMedianTimePast)
                 {
                     boost::this_thread::interruption_point();
+                    // on regtest the clock may be frozen by setmocktime. UpdateTime moves the block past the median
+                    if (chainparams.MineBlocksOnDemand())
+                    {
+                        break;
+                    }
                 }
             }
         }
@@ -4265,12 +4270,15 @@ void static VerusStaker(CWallet *pwallet)
 
     // try a nice clean peer connection to start
     CBlockIndex *pindexPrev, *pindexCur;
-    do {
-        pindexPrev = chainActive.LastTip();
-        MilliSleep(5000 + rand() % 5000);
-        waitForPeers(chainparams);
-        pindexCur = chainActive.LastTip();
-    } while (pindexPrev != pindexCur);
+    if (chainparams.MiningRequiresPeers())
+    {
+        do {
+            pindexPrev = chainActive.LastTip();
+            MilliSleep(5000 + rand() % 5000);
+            waitForPeers(chainparams);
+            pindexCur = chainActive.LastTip();
+        } while (pindexPrev != pindexCur);
+    }
 
     try {
         static int32_t lastStakingHeight = 0;
@@ -5018,6 +5026,10 @@ void static BitcoinMiner_noeq()
             delete minerThreads;
             minerThreads = NULL;
         }
+
+        // these chains are mined with the generate RPC. their difficulty is too low for mining threads
+        if (Params().MineBlocksOnDemand())
+            nThreads = 0;
 
         //fprintf(stderr,"nThreads.%d fGenerate.%d\n",(int32_t)nThreads,fGenerate);
         if ( nThreads == 0 && ASSETCHAINS_STAKED )

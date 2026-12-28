@@ -1647,7 +1647,7 @@ UniValue getblockchaininfo(const UniValue& params, bool fHelp)
         progress = (longestchain > 0) ? std::min(1.0, (double)chainActive.Height() / longestchain) : 1.0;
     }
     UniValue obj(UniValue::VOBJ);
-    obj.push_back(Pair("chain",                 PBAAS_TESTMODE ? "test" : "main"));
+    obj.push_back(Pair("chain",                 fRegTest ? "regtest" : PBAAS_TESTMODE ? "test" : "main"));
     obj.push_back(Pair("name",                  ConnectedChains.ThisChain().name));
     obj.push_back(Pair("chainid",               EncodeDestination(CIdentityID(ConnectedChains.ThisChain().GetID()))));
     obj.push_back(Pair("blocks",                (int)chainActive.Height()));

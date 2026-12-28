@@ -57,6 +57,7 @@ extern bool fLogIPs;
 extern std::atomic<bool> fReopenDebugLog;
 extern CTranslationInterface translationInterface;
 extern bool PBAAS_TESTMODE;
+extern bool fRegTest;   //!< -regtest: a private VRSCTEST chain with trivial proof of work
 
 [[noreturn]] extern void new_handler_terminate();
 
