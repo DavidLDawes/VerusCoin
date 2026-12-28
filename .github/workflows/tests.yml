@@ -43,7 +43,8 @@ jobs:
           path: |
             depends/built
             depends/sources
-          key: depends-ubuntu22.04-${{ hashFiles('depends/**') }}
+          # Only the recipes. The key is evaluated again after the build, when depends/ also holds the build output.
+          key: depends-ubuntu22.04-${{ hashFiles('depends/Makefile', 'depends/*.mk', 'depends/builders/**', 'depends/hosts/**', 'depends/packages/**', 'depends/patches/**') }}
           restore-keys: depends-ubuntu22.04-
 
       - name: Cache Zcash parameters
