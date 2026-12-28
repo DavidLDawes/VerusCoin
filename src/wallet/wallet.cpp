@@ -2061,14 +2061,25 @@ CAmount CWallet::EligibleStakeOutputs(std::vector<COutput> &vecOutputs, std::vec
     }
 
     vecOutputs.resize(newSize);
-    vwtx.resize(newSize);
+    vwtx.clear();
     if (newSize)
     {
-        // no reallocations to move objects. do all at once, so we can release the wallet lock
-        for (int i = 0; i < vecOutputs.size(); i++)
+        // copy each transaction once, however many of its outputs are eligible, so we can release the wallet lock.
+        // reserve the space first, because the outputs point into vwtx and it must not reallocate
+        std::map<const CWalletTx *, const CWalletTx *> txCopies;
+        for (auto &oneOutput : vecOutputs)
         {
-            vwtx[i] = *vecOutputs[i].tx;
-            vecOutputs[i].tx = &vwtx[i];
+            txCopies.insert({oneOutput.tx, nullptr});
+        }
+        vwtx.reserve(txCopies.size());
+        for (auto &oneCopy : txCopies)
+        {
+            vwtx.push_back(*oneCopy.first);
+            oneCopy.second = &vwtx.back();
+        }
+        for (auto &oneOutput : vecOutputs)
+        {
+            oneOutput.tx = txCopies[oneOutput.tx];
         }
     }
     return totalStakingAmount;
