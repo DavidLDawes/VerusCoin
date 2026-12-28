@@ -107,6 +107,7 @@ CCriticalSection cs_args;
 map<string, string> mapArgs;
 map<string, vector<string> > mapMultiArgs;
 bool fDebug = false;
+bool fRegTest = false;
 bool fPrintToConsole = false;
 bool fPrintToDebugLog = true;
 bool fDaemon = false;
@@ -815,6 +816,9 @@ const boost::filesystem::path &GetDataDir(bool fNetSpecific)
     } else {
         path = GetDefaultDataDir();
     }
+    // keep regtest data and configuration apart from the public testnet, even in the same -datadir
+    if (fRegTest)
+        path /= "regtest";
     if (fNetSpecific)
         path /= BaseParams().DataDir();
 
@@ -839,9 +843,12 @@ const boost::filesystem::path GetDataDir(std::string chainName)
         path = !fs::is_directory(path) ?
                GetDefaultDataDir(chainName) : isVerus ?
                                               path : path / canonicalName;
-        return path;
     }
-    return GetDefaultDataDir(chainName);
+    else
+    {
+        path = GetDefaultDataDir(chainName);
+    }
+    return fRegTest && !isExternalChain ? path / "regtest" : path;
 }
 
 void ClearDatadirCache()

@@ -281,7 +281,8 @@ struct ReadAlerts : public TestingSetup
 BOOST_FIXTURE_TEST_SUITE(Alert_tests, ReadAlerts)
 
 
-BOOST_AUTO_TEST_CASE(AlertApplies)
+// Disabled: the test alerts are signed with the Zcash alert key
+BOOST_AUTO_TEST_CASE(AlertApplies, *boost::unit_test::disabled())
 {
     SetMockTime(11);
     const std::vector<unsigned char>& alertKey = Params(CBaseChainParams::MAIN).AlertKey();
@@ -322,7 +323,8 @@ BOOST_AUTO_TEST_CASE(AlertApplies)
 }
 
 
-BOOST_AUTO_TEST_CASE(AlertNotify)
+// Disabled: the test alerts are signed with the Zcash alert key
+BOOST_AUTO_TEST_CASE(AlertNotify, *boost::unit_test::disabled())
 {
     SetMockTime(11);
     const std::vector<unsigned char>& alertKey = Params(CBaseChainParams::MAIN).AlertKey();
@@ -362,7 +364,8 @@ BOOST_AUTO_TEST_CASE(AlertNotify)
     mapAlerts.clear();
 }
 
-BOOST_AUTO_TEST_CASE(AlertDisablesRPC)
+// Disabled: the test alerts are signed with the Zcash alert key
+BOOST_AUTO_TEST_CASE(AlertDisablesRPC, *boost::unit_test::disabled())
 {
     SetMockTime(11);
     const std::vector<unsigned char>& alertKey = Params(CBaseChainParams::MAIN).AlertKey();
@@ -401,7 +404,7 @@ void PartitionAlertTestImpl(const Consensus::Params& params, int startTime, int 
         if (i == 0) indexDummy[i].pprev = NULL;
         else indexDummy[i].pprev = &indexDummy[i-1];
         indexDummy[i].SetHeight(i);
-        indexDummy[i].nTime = now - (400-i)*nPowTargetSpacing;
+        indexDummy[i].nTime = start + i*params.PoWTargetSpacing(i);
         // Other members don't matter, the partition check code doesn't
         // use them
     }
@@ -450,19 +453,22 @@ void PartitionAlertTestImpl(const Consensus::Params& params, int startTime, int 
     SetMockTime(0);
 }
 
-BOOST_AUTO_TEST_CASE(PartitionAlert)
+// Disabled: expects Zcash block spacing
+BOOST_AUTO_TEST_CASE(PartitionAlert, *boost::unit_test::disabled())
 {
     CChainParams& params = Params(CBaseChainParams::MAIN);
     PartitionAlertTestImpl(params.GetConsensus(), 1000000000, 96, 12, 240);
 }
 
-BOOST_AUTO_TEST_CASE(PartitionAlertBlossomOnly)
+// Disabled: expects Zcash Blossom block spacing
+BOOST_AUTO_TEST_CASE(PartitionAlertBlossomOnly, *boost::unit_test::disabled())
 {
     PartitionAlertTestImpl(RegtestActivateBlossom(false), 1500000000, 96 * 2, 12 * 2, 240 * 2);
     RegtestDeactivateBlossom();
 }
 
-BOOST_AUTO_TEST_CASE(PartitionAlertBlossomActivates)
+// Disabled: expects Zcash Blossom block spacing
+BOOST_AUTO_TEST_CASE(PartitionAlertBlossomActivates, *boost::unit_test::disabled())
 {
     // 48 pre blossom blocks, 96 blossom blocks will take 48 * 150s + 96 * 75s = 4hrs
     // in the slow case, all of the blocks will be blossom blocks

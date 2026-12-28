@@ -1738,6 +1738,24 @@ void komodo_args(char *argv0)
 
     std::string lowerName = boost::to_lower_copy(name);
 
+    // -regtest runs a private VRSCTEST chain. never fall back to another chain, because the default is mainnet
+    fRegTest = GetBoolArg("-regtest", false);
+    if (fRegTest)
+    {
+        if ((IsArgSet("-chain") || IsArgSet("-ac_name")) && lowerName != "vrsctest")
+        {
+            fprintf(stderr, "Error: -regtest only supports -chain=VRSCTEST, not %s\n", name.c_str());
+            exit(1);
+        }
+        if (GetBoolArg("-bootstrap", false) || GetBoolArg("-bootstrapinstall", false))
+        {
+            fprintf(stderr, "Error: -regtest cannot be used with -bootstrap, which downloads the public testnet\n");
+            exit(1);
+        }
+        name = "VRSCTEST";
+        lowerName = "vrsctest";
+    }
+
     PBAAS_TESTMODE = lowerName == "vrsctest";
 
     // either the testmode parameter or calling this chain VRSCTEST will put us into testmode
@@ -1959,6 +1977,13 @@ void komodo_args(char *argv0)
         }
     }
 
+    // the configuration file is read after the chain is chosen, so regtest=1 there would run the public chain
+    if (GetBoolArg("-regtest", false) != fRegTest)
+    {
+        fprintf(stderr, "Error: regtest must be set on the command line, not in the configuration file\n");
+        exit(1);
+    }
+
     memset(ASSETCHAINS_SYMBOL, 0, sizeof(ASSETCHAINS_SYMBOL));
     strcpy(ASSETCHAINS_SYMBOL, name.c_str());
 
@@ -2102,6 +2127,13 @@ void komodo_args(char *argv0)
             {
                 uint32_t options = ASSETCHAINS_ERAOPTIONS[0];
                 extralen += iguana_rwnum(1, &extraptr[extralen], sizeof(options), (void *)&options);
+            }
+
+            // different network magic and ports from the public testnet
+            if (fRegTest)
+            {
+                uint32_t regTestID = 0x74676572;    // "regt"
+                extralen += iguana_rwnum(1, &extraptr[extralen], sizeof(regTestID), (void *)&regTestID);
             }
         }
 

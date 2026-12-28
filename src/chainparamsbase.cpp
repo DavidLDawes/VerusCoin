@@ -93,6 +93,7 @@ void SelectBaseParams(CBaseChainParams::Network network)
 
 CBaseChainParams::Network NetworkIdFromCommandLine()
 {
+    // every Verus chain uses the main parameters, adjusted at startup. komodo_args() handles -testnet and -regtest
     return CBaseChainParams::MAIN;
 }
 

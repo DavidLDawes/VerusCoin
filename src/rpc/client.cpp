@@ -20,6 +20,9 @@ public:
     int paramIdx;           //!< 0-based idx of param to convert
 };
 
+// The CLI does not link the server libraries, so it needs its own copy of these functions. The unit tests link both.
+#ifndef VERUS_UNIT_TEST
+
 // DUMMY for compile - only used in server
 UniValue RPCCallRoot(const string& strMethod, const UniValue& params, int timeout)
 {
@@ -1672,6 +1675,8 @@ UniValue ValueFromAmount(const CAmount& amount)
     return UniValue(UniValue::VNUM,
             strprintf("%s%d.%08d", sign ? "-" : "", quotient, remainder));
 }
+
+#endif // VERUS_UNIT_TEST
 
 static const CRPCConvertParam vRPCConvertParams[] =
 {

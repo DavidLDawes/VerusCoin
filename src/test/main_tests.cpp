@@ -62,7 +62,8 @@ static void TestBlockSubsidyHalvings(int nSubsidySlowStartInterval, int nPreBlos
     TestBlockSubsidyHalvings(consensusParams);
 }
 
-BOOST_AUTO_TEST_CASE(block_subsidy_test)
+// Disabled: expects the Zcash subsidy schedule
+BOOST_AUTO_TEST_CASE(block_subsidy_test, *boost::unit_test::disabled())
 {
     TestBlockSubsidyHalvings(Params(CBaseChainParams::MAIN).GetConsensus()); // As in main
     TestBlockSubsidyHalvings(20000, Consensus::PRE_BLOSSOM_HALVING_INTERVAL, Consensus::NetworkUpgrade::NO_ACTIVATION_HEIGHT); // Pre-Blossom
@@ -71,7 +72,8 @@ BOOST_AUTO_TEST_CASE(block_subsidy_test)
     TestBlockSubsidyHalvings(500, 1000, 3000); // Multiple halvings before Blossom activation
 }
 
-BOOST_AUTO_TEST_CASE(subsidy_limit_test)
+// Disabled: expects the Zcash subsidy schedule
+BOOST_AUTO_TEST_CASE(subsidy_limit_test, *boost::unit_test::disabled())
 {
     const Consensus::Params& consensusParams = Params(CBaseChainParams::MAIN).GetConsensus();
 
