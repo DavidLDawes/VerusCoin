@@ -395,9 +395,13 @@ bool SetPeerNodes(const UniValue &nodes)
         AddOneShot(oneNode);
     }
 
-    if (int port = ConnectedChains.GetThisChainPort())
+    // the port of the first known peer is only a default. it must not replace a port that the user has set
+    if (!GetArg("-port", 0))
     {
-        OverrideSetArg("-port", to_string(port));
+        if (int port = ConnectedChains.GetThisChainPort())
+        {
+            OverrideSetArg("-port", to_string(port));
+        }
     }
     return true;
 }
