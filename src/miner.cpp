@@ -163,10 +163,14 @@ void IncrementExtraNonce(CBlock* pblock, CBlockIndex* pindexPrev, unsigned int &
 
     // Update nExtraNonce
     static uint256 hashPrevBlock;
-    if (hashPrevBlock != pblock->hashPrevBlock)
     {
-        nExtraNonce = 0;
-        hashPrevBlock = pblock->hashPrevBlock;
+        // shared by all mining threads
+        LOCK(cs_main);
+        if (hashPrevBlock != pblock->hashPrevBlock)
+        {
+            nExtraNonce = 0;
+            hashPrevBlock = pblock->hashPrevBlock;
+        }
     }
     ++nExtraNonce;
 
@@ -237,7 +241,12 @@ void IncrementExtraNonce(CBlock* pblock, CBlockIndex* pindexPrev, unsigned int &
         {
             uint32_t mmrSize = posSourceInfo ? pindexPrev->GetHeight() + 1 : pindexPrev->GetHeight();
             pblock->hashMerkleRoot = pblock->BuildMerkleTree();
-            uint256 prevMMRRoot = ChainMerkleMountainView(chainActive.GetMMR(), mmrSize).GetRoot();
+            uint256 prevMMRRoot;
+            {
+                // mining threads call this without cs_main, and connecting a block modifies the same MMR
+                LOCK(cs_main);
+                prevMMRRoot = ChainMerkleMountainView(chainActive.GetMMR(), mmrSize).GetRoot();
+            }
             pblock->SetPrevMMRRoot(prevMMRRoot);
 
             bool updateBlockRoots = true;
