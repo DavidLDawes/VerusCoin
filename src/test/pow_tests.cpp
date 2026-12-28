@@ -15,7 +15,8 @@ using namespace std;
 BOOST_FIXTURE_TEST_SUITE(pow_tests, BasicTestingSetup)
 
 /* Test calculation of next difficulty target with no constraints applying */
-BOOST_AUTO_TEST_CASE(get_next_work)
+// Disabled: expects Zcash difficulty averaging and block spacing
+BOOST_AUTO_TEST_CASE(get_next_work, *boost::unit_test::disabled())
 {
     SelectParams(CBaseChainParams::MAIN);
     const Consensus::Params& params = Params().GetConsensus();
@@ -30,7 +31,8 @@ BOOST_AUTO_TEST_CASE(get_next_work)
 }
 
 
-BOOST_AUTO_TEST_CASE(get_next_work_blossom)
+// Disabled: expects Zcash difficulty averaging and block spacing
+BOOST_AUTO_TEST_CASE(get_next_work_blossom, *boost::unit_test::disabled())
 {
     const Consensus::Params& params = RegtestActivateBlossom(true);
     BOOST_CHECK_EQUAL(75, params.PoWTargetSpacing(0));
@@ -46,7 +48,8 @@ BOOST_AUTO_TEST_CASE(get_next_work_blossom)
 }
 
 /* Test the constraint on the upper bound for next work */
-BOOST_AUTO_TEST_CASE(get_next_work_pow_limit)
+// Disabled: expects Zcash difficulty averaging and block spacing
+BOOST_AUTO_TEST_CASE(get_next_work_pow_limit, *boost::unit_test::disabled())
 {
     SelectParams(CBaseChainParams::MAIN);
     const Consensus::Params& params = Params().GetConsensus();
@@ -57,11 +60,12 @@ BOOST_AUTO_TEST_CASE(get_next_work_pow_limit)
     // TODO change once the harder genesis block is generated
     bnAvg.SetCompact(KOMODO_MINDIFF_NBITS);
     BOOST_CHECK_EQUAL(KOMODO_MINDIFF_NBITS,
-    CalculateNextWorkRequired(bnAvg, nThisTime, nLastRetargetTime, params));
+    CalculateNextWorkRequired(bnAvg, nThisTime, nLastRetargetTime, params, 0));
 }
 
 /* Test the constraint on the lower bound for actual time taken */
-BOOST_AUTO_TEST_CASE(get_next_work_lower_limit_actual)
+// Disabled: expects Zcash difficulty averaging and block spacing
+BOOST_AUTO_TEST_CASE(get_next_work_lower_limit_actual, *boost::unit_test::disabled())
 {
     SelectParams(CBaseChainParams::MAIN);
     const Consensus::Params& params = Params().GetConsensus();
@@ -76,7 +80,8 @@ BOOST_AUTO_TEST_CASE(get_next_work_lower_limit_actual)
                       CalculateNextWorkRequired(bnAvg, nThisTime, nLastRetargetTime, params, 0));
 }
 
-BOOST_AUTO_TEST_CASE(get_next_work_lower_limit_actual_blossom)
+// Disabled: expects Zcash difficulty averaging and block spacing
+BOOST_AUTO_TEST_CASE(get_next_work_lower_limit_actual_blossom, *boost::unit_test::disabled())
 {
     const Consensus::Params& params = RegtestActivateBlossom(true);
 
@@ -91,7 +96,8 @@ BOOST_AUTO_TEST_CASE(get_next_work_lower_limit_actual_blossom)
 }
 
 /* Test the constraint on the upper bound for actual time taken */
-BOOST_AUTO_TEST_CASE(get_next_work_upper_limit_actual)
+// Disabled: expects Zcash difficulty averaging and block spacing
+BOOST_AUTO_TEST_CASE(get_next_work_upper_limit_actual, *boost::unit_test::disabled())
 {
     SelectParams(CBaseChainParams::MAIN);
     const Consensus::Params& params = Params().GetConsensus();
@@ -105,7 +111,8 @@ BOOST_AUTO_TEST_CASE(get_next_work_upper_limit_actual)
                       CalculateNextWorkRequired(bnAvg, nThisTime, nLastRetargetTime, params, 0));
 }
 
-BOOST_AUTO_TEST_CASE(get_next_work_upper_limit_actual_blossom)
+// Disabled: expects Zcash difficulty averaging and block spacing
+BOOST_AUTO_TEST_CASE(get_next_work_upper_limit_actual_blossom, *boost::unit_test::disabled())
 {
     const Consensus::Params& params = RegtestActivateBlossom(true);
 

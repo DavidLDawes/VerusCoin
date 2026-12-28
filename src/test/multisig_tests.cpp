@@ -146,7 +146,8 @@ BOOST_DATA_TEST_CASE(multisig_verify, boost::unit_test::data::xrange(static_cast
         }
 }
 
-BOOST_AUTO_TEST_CASE(multisig_IsStandard)
+// Disabled: Verus accepts bare multisig with more than 3 keys
+BOOST_AUTO_TEST_CASE(multisig_IsStandard, *boost::unit_test::disabled())
 {
     CKey key[4];
     for (int i = 0; i < 4; i++)

@@ -7,6 +7,7 @@
 #include "test_bitcoin.h"
 
 #include "crypto/common.h"
+#include "crypto/verus_hash.h"
 
 #include "key.h"
 #include "main.h"
@@ -29,9 +30,10 @@
 
 #include "librustzcash.h"
 
-CClientUIInterface uiInterface; // Declared but not defined in ui_interface.h
-CWallet* pwalletMain;
-ZCJoinSplit *pzcashParams;
+// these are defined in libbitcoin_server
+extern CClientUIInterface uiInterface;
+extern CWallet* pwalletMain;
+extern ZCJoinSplit *pzcashParams;
 
 extern bool fPrintToConsole;
 extern void noui_connect();
@@ -72,6 +74,9 @@ JoinSplitTestingSetup::~JoinSplitTestingSetup()
 BasicTestingSetup::BasicTestingSetup()
 {
     assert(init_and_check_sodium() != -1);
+    // block and transaction hashing crash if VerusHash is not initialized
+    CVerusHash::init();
+    CVerusHashV2::init();
     ECC_Start();
     SetupEnvironment();
     SetupNetworking();
@@ -148,19 +153,4 @@ CTxMemPoolEntry TestMemPoolEntryHelper::FromTx(CMutableTransaction &tx, CTxMemPo
     return CTxMemPoolEntry(tx, nFee, nTime, dPriority, nHeight,
                            pool ? pool->HasNoInputsOf(tx) : hadNoDependencies,
                            spendsCoinbase, nBranchId);
-}
-
-void Shutdown(void* parg)
-{
-  exit(0);
-}
-
-void StartShutdown()
-{
-  exit(0);
-}
-
-bool ShutdownRequested()
-{
-  return false;
 }

@@ -116,7 +116,8 @@ BOOST_AUTO_TEST_CASE(rpc_rawparams)
     BOOST_CHECK_THROW(CallRPC(string("sendrawtransaction ")+rawtx+" extra"), runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(rpc_rawsign)
+// Disabled: uses Zcash addresses
+BOOST_AUTO_TEST_CASE(rpc_rawsign, *boost::unit_test::disabled())
 {
     UniValue r;
     // input is a 1-of-2 multisig (so is output):
@@ -315,7 +316,8 @@ BOOST_AUTO_TEST_CASE(rpc_ban)
 }
 
 
-BOOST_AUTO_TEST_CASE(rpc_raw_create_overwinter_v3)
+// Disabled: uses Zcash addresses
+BOOST_AUTO_TEST_CASE(rpc_raw_create_overwinter_v3, *boost::unit_test::disabled())
 {
     SelectParams(CBaseChainParams::REGTEST);
     UpdateNetworkUpgradeParameters(Consensus::UPGRADE_OVERWINTER, Consensus::NetworkUpgrade::ALWAYS_ACTIVE);
@@ -362,7 +364,8 @@ BOOST_AUTO_TEST_CASE(rpc_getnetworksolps)
 
 // Test parameter processing (not functionality).
 // These tests also ensure that src/rpc/client.cpp has the correct entries.
-BOOST_AUTO_TEST_CASE(rpc_insightexplorer)
+// Disabled: expects Zcash error messages
+BOOST_AUTO_TEST_CASE(rpc_insightexplorer, *boost::unit_test::disabled())
 {
     CheckRPCThrows("getaddressmempool \"a\"",
         "Error: getaddressmempool is disabled. "

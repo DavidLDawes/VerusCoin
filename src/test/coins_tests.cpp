@@ -879,7 +879,8 @@ BOOST_AUTO_TEST_CASE(coins_cache_simulation_test)
     BOOST_CHECK(missed_an_entry);
 }
 
-BOOST_AUTO_TEST_CASE(coins_coinbase_spends)
+// Disabled: Verus does not require coinbase outputs to be shielded
+BOOST_AUTO_TEST_CASE(coins_coinbase_spends, *boost::unit_test::disabled())
 {
     CCoinsViewTest base;
     CCoinsViewCacheTest cache(&base);

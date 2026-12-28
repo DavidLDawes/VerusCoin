@@ -1,0 +1,74 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    # Runs on master also fill the caches that pull requests start from.
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  linux:
+    name: Build and test (Linux)
+    runs-on: ubuntu-latest
+    # The compiler version is part of the test, so it does not follow the runner image.
+    container: ubuntu:22.04
+    timeout-minutes: 300
+    env:
+      CCACHE_DIR: /github/home/.ccache
+      CCACHE_MAXSIZE: 1G
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential pkg-config libc6-dev m4 g++-multilib autoconf automake libtool ncurses-dev \
+            unzip git zlib1g-dev wget curl bsdmainutils ca-certificates util-linux xz-utils python3 file patch
+
+      - uses: actions/checkout@v7
+
+      - name: Cache third-party libraries
+        uses: actions/cache@v6
+        with:
+          path: |
+            depends/built
+            depends/sources
+          key: depends-ubuntu22.04-${{ hashFiles('depends/**') }}
+          restore-keys: depends-ubuntu22.04-
+
+      - name: Cache Zcash parameters
+        uses: actions/cache@v6
+        with:
+          path: ~/.zcash-params
+          key: zcash-params-${{ hashFiles('zcutil/fetch-params.sh') }}
+
+      # The compiler cache is built by depends. Each run saves its own copy and starts from the newest one.
+      - name: Cache compiled objects
+        uses: actions/cache@v6
+        with:
+          path: ~/.ccache
+          key: ccache-ubuntu22.04-${{ github.sha }}
+          restore-keys: ccache-ubuntu22.04-
+
+      - name: Fetch Zcash parameters
+        run: ./zcutil/fetch-params.sh
+
+      - name: Build
+        run: ./zcutil/build.sh -j"$(nproc)"
+
+      - name: Run unit tests
+        run: make -C src -j"$(nproc)" check
+
+      - name: Show unit test log
+        if: failure()
+        run: tail -n 200 src/test-suite.log || true
