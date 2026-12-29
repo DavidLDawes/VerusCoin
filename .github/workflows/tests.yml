@@ -24,6 +24,8 @@ jobs:
     env:
       CCACHE_DIR: /github/home/.ccache
       CCACHE_MAXSIZE: 1G
+      # A full build is about 1.75 GB of objects, which does not fit uncompressed.
+      CCACHE_COMPRESS: 1
     defaults:
       run:
         shell: bash
